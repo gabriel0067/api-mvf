@@ -13,13 +13,17 @@ app.use(cors());
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
   port: Number(process.env.SMTP_PORT),
-  secure: true,
+  secure: Number(process.env.SMTP_PORT) === 465,
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
   },
+  connectionTimeout: 10000,
+  greetingTimeout: 10000,
+  socketTimeout: 10000,
 });
-transporter.verify((error, success) => {
+
+transporter.verify((error) => {
   if (error) {
     console.log("ERRO SMTP:");
     console.log(error);
@@ -43,7 +47,7 @@ app.post("/enviar-candidatura", upload.single("arquivo"), async (req, res) => {
       });
     }
 
-    const info = await transporter.sendMail({      
+    const info = await transporter.sendMail({
       from: `"MVF Trabalhe Conosco" <${process.env.EMAIL_USER}>`,
       to: process.env.EMAIL_TO,
       replyTo: email,
@@ -61,8 +65,9 @@ app.post("/enviar-candidatura", upload.single("arquivo"), async (req, res) => {
         },
       ],
     });
+
     console.log("E-mail enviado:", info.messageId);
-      console.log("Resposta SMTP:", info.response);
+    console.log("Resposta SMTP:", info.response);
 
     return res.status(200).json({
       message: "Candidatura enviada com sucesso.",
@@ -87,7 +92,7 @@ app.post("/enviar-agregado", upload.single("arquivo"), async (req, res) => {
       });
     }
 
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from: `"MVF Agregados" <${process.env.EMAIL_USER}>`,
       to: process.env.EMAIL_TO,
       replyTo: email,
@@ -106,6 +111,9 @@ app.post("/enviar-agregado", upload.single("arquivo"), async (req, res) => {
       ],
     });
 
+    console.log("E-mail enviado:", info.messageId);
+    console.log("Resposta SMTP:", info.response);
+
     return res.status(200).json({
       message: "Cadastro de agregado enviado com sucesso.",
     });
@@ -118,6 +126,8 @@ app.post("/enviar-agregado", upload.single("arquivo"), async (req, res) => {
   }
 });
 
-app.listen(process.env.PORT || 3000, () => {
-  console.log(`Servidor rodando na porta ${process.env.PORT || 3000}`);
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log(`Servidor rodando na porta ${PORT}`);
 });
